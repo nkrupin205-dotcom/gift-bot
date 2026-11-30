@@ -5,7 +5,6 @@ from aiogram import Bot, Dispatcher
 from aiogram.filters import Command
 from aiogram.types import Message, Update
 
-# --- 1. ИНИЦИАЛИЗАЦИЯ ---
 app = Flask(__name__)
 
 BOT_TOKEN = os.environ.get("TELEGRAM_TOKEN")
@@ -18,11 +17,9 @@ dp = Dispatcher()
 async def cmd_start(message: Message):
     await message.answer("Привет! Я бот-снайпер. Я на связи и готов искать подарки!")
 
-# Создаем глобальный цикл событий для бота
 loop = asyncio.new_event_loop()
 asyncio.set_event_loop(loop)
 
-# --- 2. ВЕБ-СЕРВЕР ---
 @app.route('/')
 @app.route('/health')
 def health():
@@ -33,20 +30,14 @@ def webhook():
     if request.headers.get('content-type') == 'application/json':
         json_string = request.get_data().decode('utf-8')
         update = Update.model_validate_json(json_string)
-        
-        # Передаем сообщение в цикл событий бота безопасным способом
         asyncio.run_coroutine_threadsafe(dp.feed_update(bot, update), loop)
         return '', 200
     else:
         return '', 403
 
-# --- 3. ЗАПУСК ---
 if __name__ == "__main__":
-    # Устанавливаем вебхук при старте
     webhook_url = f"{RENDER_URL}/webhook"
     loop.run_until_complete(bot.set_webhook(webhook_url))
     print(f"Вебхук установлен на {webhook_url}")
-    
-    # Запускаем Flask
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port)
